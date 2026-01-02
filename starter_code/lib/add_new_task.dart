@@ -1,8 +1,13 @@
 import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dotted_border/dotted_border.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/utils.dart';
 import 'package:intl/intl.dart';
+import 'package:uuid/uuid.dart';
 
 class AddNewTask extends StatefulWidget {
   const AddNewTask({super.key});
@@ -24,9 +29,31 @@ class _AddNewTaskState extends State<AddNewTask> {
     descriptionController.dispose();
     super.dispose();
   }
-
+  Future<void>uploadTaskToDb()async{
+    try{
+      final id=const Uuid().v4();
+      final imagesRef=FirebaseStorage.instance.ref('images').child(id); //images/abc
+      final uploadTask=imagesRef.putFile(file!);
+      final taskSnapshot=await uploadTask;
+      final imageURL=await taskSnapshot.ref.getDownloadURL();
+      await FirebaseFirestore.instance.collection("tasks").doc(id).set({
+        "title": titleController.text.trim(),
+        "description":descriptionController.text.trim(),
+        "postedAt": FieldValue.serverTimestamp(),
+        "creator": FirebaseAuth.instance.currentUser!.uid,
+        "date": selectedDate,
+        "color": rgbToHex(_selectedColor),
+        "imageURL":imageURL,
+      });
+      print(id);
+    }
+    catch(e){
+      print(e);
+    }
+  }
   @override
   Widget build(BuildContext context) {
+    
     return Scaffold(
       appBar: AppBar(
         title: const Text('Add New Task'),
@@ -122,7 +149,9 @@ class _AddNewTaskState extends State<AddNewTask> {
               ),
               const SizedBox(height: 10),
               ElevatedButton(
-                onPressed: () {},
+                onPressed: ()async {
+                  await uploadTaskToDb();
+                },
                 child: const Text(
                   'SUBMIT',
                   style: TextStyle(

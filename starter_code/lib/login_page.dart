@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/signup_page.dart';
 
@@ -22,7 +23,15 @@ class _LoginPageState extends State<LoginPage> {
     passwordController.dispose();
     super.dispose();
   }
-
+  Future<void>loginWithEmailAndPassword()async{
+    try{
+      final userCredential=await FirebaseAuth.instance.signInWithEmailAndPassword(email: emailController.text.trim(), password: passwordController.text.trim());
+      print(userCredential);
+    }
+    on FirebaseAuthException catch(e){
+      print(e.message);
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -58,7 +67,9 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 20),
               ElevatedButton(
-                onPressed: () {},
+                onPressed: ()async {
+                  await loginWithEmailAndPassword();
+                },
                 child: const Text(
                   'SIGN IN',
                   style: TextStyle(
